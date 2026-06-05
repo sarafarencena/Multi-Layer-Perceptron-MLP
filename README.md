@@ -1,19 +1,19 @@
 # MLP do Zero — MNIST
 
-Implementação de um Multi-Layer Perceptron (MLP) **sem frameworks de deep learning**, usando apenas NumPy. O objetivo é classificar os dígitos manuscritos do MNIST com acurácia ≥ 92%.
+Implementação de um Multi-Layer Perceptron (MLP) **sem frameworks de deep learning**, usando apenas NumPy. O objetivo é classificar os dígitos manuscritos do MNIST com acurácia mínima de 92%, entendendo cada etapa do processo em vez de simplesmente chamar uma biblioteca pronta.
 
 ---
 
 ## Como Rodar
 
 ```bash
-# 1. Instalar dependências
+# instalar dependências
 pip install -r requirements.txt
 
-# 2. Rodar o treinamento completo (gera plots em results/)
+# executar o treinamento completo (gera os plots em results/)
 python train_mnist.py
 
-# 3. Ou explorar os experimentos interativamente
+# ou explorar os experimentos de forma interativa
 jupyter notebook notebooks/experimentos.ipynb
 ```
 
@@ -41,122 +41,104 @@ jupyter notebook notebooks/experimentos.ipynb
 
 ## Arquitetura Escolhida
 
-**Experimento 1 (arquitetura base):**
-- Camadas: 784 → 256 → 128 → 10
-- Ativações: ReLU nas ocultas, Softmax na saída
-- Otimizador: SGD, learning rate = 0.1
-- Batch size: 64, Épocas: 30
+Foram realizados dois experimentos com arquiteturas diferentes para comparação. Em ambos a estrutura é a mesma: uma camada de entrada com 784 neurônios (um por pixel da imagem 28×28), duas camadas ocultas com ReLU e uma camada de saída com dez neurônios e ativação softmax, correspondendo às dez classes de dígitos.
 
-**Experimento 2 (rede maior, lr menor):**
-- Camadas: 784 → 512 → 256 → 10
-- Ativações: ReLU nas ocultas, Softmax na saída
-- Otimizador: SGD, learning rate = 0.05
-- Batch size: 64, Épocas: 30
+**Experimento 1** usa camadas ocultas de 256 e 128 neurônios com learning rate 0,1. **Experimento 2** usa camadas de 512 e 256 neurônios com learning rate 0,05. Ambos treinam por 30 épocas com mini-batches de 64 amostras.
 
-**Por que essas escolhas:**
-- **ReLU** foi preferida à Sigmoid nas camadas ocultas porque não sofre de vanishing gradient nas regiões ativas (derivada constante = 1 para x > 0). A Sigmoid satura em valores extremos e empurra o gradiente a zero, travando o aprendizado das camadas mais profundas.
-- **He initialization** foi usada porque é matematicamente derivada para ReLU: `std = sqrt(2/fan_in)`. Inicializar com zero causa o problema de simetria — todos os neurônios recebem o mesmo gradiente e aprendem exatamente a mesma coisa.
-- **Mini-batches de 64** são um trade-off clássico: grandes o suficiente para estimar o gradiente com estabilidade, pequenos o suficiente para manter variância que ajuda a escapar de mínimos locais.
-- **Softmax + cross-entropy** na saída: a derivada combinada simplifica para `(y_pred - y_true) / n`, que é numericamente estável e matematicamente exata.
+**Por que ReLU nas camadas ocultas?** A alternativa clássica, a Sigmoid, satura para valores muito positivos ou muito negativos: sua derivada se aproxima de zero nessas regiões, o que faz o gradiente "desaparecer" ao ser multiplicado ao longo de várias camadas. A ReLU tem derivada constante igual a 1 para qualquer entrada positiva, então o gradiente passa sem atenuação pelas camadas ativas. Isso torna o treinamento de redes mais profundas viável.
 
----
+**Por que He initialization?** Os pesos são inicializados com uma distribuição gaussiana escalada por `sqrt(2 / fan_in)`. Inicializar tudo com zero cria o problema da simetria: todos os neurônios de uma camada recebem o mesmo gradiente e evoluem de forma idêntica, tornando as camadas ocultas redundantes independente do tamanho. A escala He garante que a variância do sinal se mantenha estável ao longo das camadas com ReLU, evitando tanto a explosão quanto a extinção dos gradientes.
 
-## Resultados
+**Por que softmax + cross-entropy na saída?** A softmax converte os logits da última camada em uma distribuição de probabilidade, e a cross-entropy mede o quão distante essa distribuição está da resposta correta. A combinação das duas tem uma propriedade conveniente: a derivada conjunta simplifica para `(y_pred - y_true) / n`, que é numericamente estável e matematicamente exata, sem precisar calcular a jacobiana completa da softmax.
 
-| Experimento | Arquitetura  | LR   | Épocas | Acurácia Teste |
-|-------------|--------------|------|--------|----------------|
-| Exp 1       | 256 → 128    | 0.10 | 30     | **98.08%**     |
-| Exp 2       | 512 → 256    | 0.05 | 30     | **98.20%**     |
-
-**Meta (≥ 92%): ATINGIDA em ambos os experimentos.**
-
-### Curvas de Treinamento — Experimento 1
-
-![Curvas Exp1](results/exp1_curvas.png)
-
-### Comparativo entre Experimentos
-
-![Comparativo](results/comparativo_exps.png)
-
-### Matriz de Confusão (Exp 2, melhor modelo)
-
-![Matriz de Confusão](results/confusion_matrix.png)
-
-**Análise da matriz de confusão:** Os principais erros de classificação ocorrem entre pares que se assemelham visualmente:
-- 4 ↔ 9: ambos têm hastes verticais fechadas no topo
-- 3 ↔ 5 e 3 ↔ 8: curvas similares
-- 7 ↔ 1: haste vertical dominante
-
-**Sinal de overfitting:** A partir da época 10, a loss de treino continua caindo (chegando a 0.001) enquanto a loss de validação estabiliza em ~0.07. Isso indica que a rede está memorizando os dados de treino. Para um projeto maior, regularização (dropout, L2) seria indicada.
-
----
-
-## Decisões e Dificuldades
-
-### Problema 1 — TensorFlow dá segfault ao carregar MNIST
-
-**O que aconteceu:** O plano original era usar `tensorflow.keras.datasets.mnist` para carregar os dados. Após instalar o TensorFlow com sucesso, ao executar, o processo encerrou com `Aborted (core dumped)` e mensagem `std::system_error: Invalid argument`. Erro causado por incompatibilidade de threading do TensorFlow com o kernel `6.17.0-29-generic`.
-
-**O erro apareceu assim:**
-```
-terminate called after throwing an instance of 'std::system_error'
-  what():  Invalid argument
-Aborted (core dumped)
-```
-
-**Como foi resolvido:** Substituído por `sklearn.datasets.fetch_openml('mnist_784')`, que carrega os mesmos dados sem dependências de GPU ou threading avançado. O notebook e os scripts foram atualizados para refletir isso.
-
-**O que aprendi:** Dependências de dados devem ser testadas isoladamente e cedo. Um carregador alternativo leve é preferível a TensorFlow apenas para buscar dados.
-
----
-
-### Problema 2 — Inicialização de pesos com zero: o problema da simetria
-
-**O que aconteceu (investigado antes de implementar):** Antes de decidir pela inicialização He, considerei usar zeros para simplificar. Com todos os pesos iguais a zero, todos os neurônios de cada camada recebem exatamente o mesmo gradiente e evoluem de forma idêntica — a rede efetivamente se comporta como se tivesse um único neurônio por camada.
-
-**Como foi resolvido (preventivamente):** Adotada a inicialização He desde o início: `W = randn(fan_in, fan_out) * sqrt(2/fan_in)`. Os biases são inicializados em zero, pois a assimetria necessária vem apenas dos pesos.
-
-**Por que funciona:** A escala `sqrt(2/fan_in)` garante que a variância dos gradientes seja preservada ao longo das camadas com ReLU, evitando tanto explosão quanto extinção de gradientes.
-
----
-
-### Problema 3 — Overfitting sem regularização
-
-**O que aconteceu:** A partir da época 10-15, a loss de treino continuou caindo (chegando a 0.001 na época 30) enquanto a loss de validação estabilizou em ~0.065-0.070. A acurácia de treino chegou a 100% enquanto a de validação ficou em ~98%. Isso é overfitting clássico: a rede está memorizando os dados de treino em vez de generalizar.
-
-**O que foi feito:** A acurácia de validação ainda é excelente (98%) e supera a meta de 92%, então o problema não prejudica o objetivo. Para melhorar, seria necessário adicionar dropout entre as camadas ocultas ou regularização L2 nos pesos.
-
-**O que aprendi:** Monitorar a divergência entre loss de treino e validação é essencial. A loss de treino próxima de zero não é necessariamente boa — pode indicar memorização.
-
----
-
-### Problema 4 — Derivada combinada softmax + cross-entropy
-
-**Decisão técnica mais difícil:** Calcular a derivada da camada de saída corretamente.
-
-A derivada da cross-entropy em relação à saída da softmax envolve a jacobiana da softmax (que é uma matriz, não um vetor), tornando a implementação direta complexa. A solução foi usar a simplificação matemática que acontece quando softmax e cross-entropy são combinados:
-
-```
-dL/dz = y_pred - y_true   (dividido por n para normalizar pelo batch)
-```
-
-Isso é matematicamente exato — não é uma aproximação. A verificação numérica dos gradientes confirmou a correção: diferença relativa máxima de **5.68×10⁻¹⁰** (muito abaixo do threshold de 1×10⁻⁵).
-
----
-
-### Se fosse refazer do zero
-
-1. Adicionaria dropout desde o início para controlar o overfitting
-2. Implementaria learning rate scheduling (decay ao longo das épocas)
-3. Testaria SGD com momentum desde o início — converge mais rápido que SGD puro
-4. Mediria tempo de treinamento por época para identificar gargalos de performance
+**Por que mini-batches de 64?** Processar uma amostra por vez torna o gradiente muito ruidoso. Processar o dataset inteiro por vez é mais estável, mas computacionalmente proibitivo e tende a convergir para mínimos locais mais afiados. Mini-batches de 32 a 128 são um equilíbrio estabelecido empiricamente: gradiente estável o suficiente para convergir, com variância suficiente para escapar de mínimos locais ruins.
 
 ---
 
 ## Verificação dos Gradientes
 
-O gradient check numérico comparou os gradientes analíticos (backprop) com aproximações numéricas `(f(x+ε) - f(x-ε)) / 2ε`:
+Antes de treinar no MNIST, foi feita uma verificação numérica dos gradientes para confirmar que o backpropagation está matematicamente correto. A ideia é comparar o gradiente calculado analiticamente pela rede com uma aproximação numérica obtida pela diferença central:
 
-- **Diferença relativa máxima encontrada:** 5.68×10⁻¹⁰
-- **Threshold de aprovação:** < 1×10⁻⁵
-- **Resultado:** ✓ Gradientes corretos
+```
+grad_numérico ≈ (f(x + ε) - f(x - ε)) / 2ε
+```
+
+Para cada peso amostrado aleatoriamente, perturbamos seu valor em ε = 1e-5, calculamos a diferença de loss e comparamos com o que o backprop retorna. Se a diferença relativa for menor que 1e-5, os gradientes estão corretos.
+
+A diferença relativa máxima encontrada foi de **5,68 × 10⁻¹⁰**, bem abaixo do threshold de 1 × 10⁻⁵. Esse resultado confirma que a implementação do backpropagation está correta antes mesmo de qualquer treinamento no MNIST.
+
+---
+
+## Resultados
+
+Ambos os experimentos superaram a meta de 92%, conforme a tabela abaixo.
+
+| Experimento | Arquitetura | LR   | Épocas | Acurácia no teste |
+|-------------|-------------|------|--------|-------------------|
+| Exp 1       | 256 e 128   | 0,10 | 30     | **98,08%**        |
+| Exp 2       | 512 e 256   | 0,05 | 30     | **98,20%**        |
+
+### Curvas de Treinamento — Experimento 1
+
+O gráfico abaixo mostra como a loss e a acurácia evoluem ao longo das épocas. No lado esquerdo, a queda da loss indica que o modelo está aprendendo. No lado direito, a acurácia mostra a proporção de acertos acumulada. O comportamento das curvas de treino e validação juntas revela se há overfitting.
+
+![Curvas Exp1](results/exp1_curvas.png)
+
+O que se observa é uma queda rápida e acentuada da loss nas primeiras dez épocas, seguida de uma estabilização. A loss de treino continua caindo além disso, chegando a 0,001 na época 30, enquanto a loss de validação para de cair em torno de 0,07. Esse comportamento é overfitting: a rede começa a memorizar os dados de treino em vez de generalizar. A acurácia de validação, contudo, estabiliza em 98%, o que ainda é um resultado excelente para o objetivo da tarefa.
+
+### Comparativo entre Experimentos
+
+Os dois experimentos diferem em tamanho de rede e taxa de aprendizado. O gráfico abaixo compara diretamente suas curvas de validação para entender qual estratégia converge melhor.
+
+![Comparativo](results/comparativo_exps.png)
+
+O Experimento 1 converge mais rápido por ter learning rate maior: já na época 5 alcança 97,59% de acurácia de validação. O Experimento 2, com learning rate menor e rede maior, começa mais devagar (96,35% na época 5) mas eventualmente ultrapassa o Exp 1, terminando com 98,20%. O comportamento sugere que a rede maior tem mais capacidade de representação, mas precisa de passos menores para explorar bem o espaço de pesos.
+
+### Matriz de Confusão
+
+A matriz de confusão mostra exatamente onde o modelo erra, cruzando a classe real (eixo vertical) com a classe predita (eixo horizontal). Elementos fora da diagonal principal representam erros de classificação.
+
+![Matriz de Confusão](results/confusion_matrix.png)
+
+Os principais erros ocorrem em pares que se assemelham visualmente: 4 e 9 compartilham uma estrutura fechada no topo, o que os torna difíceis de distinguir com base apenas em pixels individuais. Os dígitos 3, 5 e 8 têm curvas similares na região inferior, e o 7 frequentemente é confundido com o 1 por sua haste dominante. Esses erros fazem sentido perceptualmente e coincidem com os mesmos pares que causam dificuldade em humanos ao ler escrita manuscrita.
+
+---
+
+## Decisões e Dificuldades
+
+### TensorFlow deu segfault ao carregar o MNIST
+
+O plano original era usar `tensorflow.keras.datasets.mnist` apenas para carregar os dados. Após a instalação, o processo encerrava com `Aborted (core dumped)` e a seguinte mensagem:
+
+```
+terminate called after throwing an instance of 'std::system_error'
+  what():  Invalid argument
+```
+
+O erro era causado por incompatibilidade de threading do TensorFlow com o kernel `6.17.0-29-generic`. A solução foi substituir pelo `sklearn.datasets.fetch_openml('mnist_784')`, que carrega os mesmos dados sem qualquer dependência de GPU ou inicialização de threads avançada. O aprendizado aqui foi prático: usar TensorFlow apenas como carregador de dados é overkill e cria uma dependência pesada sem necessidade.
+
+### O problema da simetria com pesos zero
+
+Antes de decidir pela inicialização He, considerei inicializar todos os pesos com zero por simplicidade. Com pesos zero, todos os neurônios de uma mesma camada calculam a mesma pré-ativação, produzem a mesma saída e recebem o mesmo gradiente. Eles evoluem de forma idêntica ao longo de todo o treinamento, tornando a camada oculta equivalente a um único neurônio independente de quantos forem declarados. A rede perde completamente sua capacidade de aprender representações diversas. A inicialização He resolve isso garantindo que cada neurônio comece com pesos levemente diferentes, quebrando a simetria desde a primeira época.
+
+### Overfitting sem regularização
+
+A partir das épocas 10 a 15, a loss de treino continuou caindo enquanto a de validação estabilizou. A acurácia de treino chegou a 100% na época 20, enquanto a de validação ficou em 98%. Esse é o sinal clássico de overfitting: o modelo começa a memorizar padrões específicos dos dados de treino que não generalizam para dados novos. Como a acurácia de validação de 98% já supera a meta, o problema não compromete o objetivo, mas numa aplicação real exigiria regularização por dropout ou L2 para ser controlado.
+
+### A derivada combinada softmax e cross-entropy
+
+A decisão técnica mais relevante foi calcular o gradiente da camada de saída corretamente. A softmax tem uma jacobiana, ou seja, cada saída depende de todos os logits de entrada, o que tornaria a derivada uma matriz por neurônio. Separar os cálculos de softmax e cross-entropy levaria a uma implementação propensa a erros numéricos. A solução foi usar a simplificação algébrica que acontece quando as duas são combinadas: a derivada da loss em relação ao logit de entrada simplifica exatamente para `(y_pred - y_true) / n`. O gradient check confirmou que essa simplificação é matematicamente exata.
+
+### Se fosse refazer do zero
+
+Começaria adicionando suporte a dropout desde a primeira versão da rede, já que o overfitting ficou evidente logo nas primeiras épocas de treinamento e teria sido muito mais instrutivo ver o efeito da regularização diretamente nas curvas. Também implementaria learning rate decay, pois manter a mesma taxa de aprendizado do início ao fim é uma limitação clara: nas épocas iniciais é útil dar passos grandes, mas nas últimas épocas o modelo precisaria de passos menores para refinar os pesos sem oscilar. Por fim, teria medido e registrado o tempo de treinamento por época desde o início, o que teria ajudado a identificar mais cedo que o gargalo principal era o cálculo de acurácia no dataset completo após cada época, e não as atualizações de peso em si.
+
+---
+
+## Conclusão
+
+A meta de 98% de acurácia no conjunto de teste foi atingida com uma implementação que usa apenas NumPy: sem convoluções, sem autodiferenciação automática e sem qualquer abstração de framework. Isso coloca o resultado numa faixa comparável à precisão humana no MNIST, que gira em torno de 98 a 99%.
+
+O que essa atividade demonstra não é só que o MLP funciona, mas como ele funciona. Cada multiplicação matricial no forward pass tem um papel específico. Cada delta propagado no backward é a consequência direta da regra da cadeia aplicada camada por camada. A escolha de ReLU sobre Sigmoid, a necessidade de inicialização He, o comportamento do overfitting nas curvas de loss, todos esses fenômenos deixam de ser conceitos abstratos e passam a ter uma correspondência direta com linhas de código que podem ser lidas, modificadas e quebradas para ver o efeito.
+
+O principal limite da arquitetura usada é não aproveitar a estrutura espacial das imagens. O MLP trata cada pixel de forma independente, sem considerar que pixels vizinhos tendem a formar bordas, texturas e formas. Redes convolucionais (CNNs) exploram exatamente essa estrutura, o que explica por que elas atingem acima de 99,7% no MNIST enquanto um MLP simples estabiliza em torno de 98%.
