@@ -77,7 +77,7 @@ Ambos os experimentos superaram a meta de 92%, conforme a tabela abaixo.
 | Exp 1       | 256 e 128   | 0,10 | 30     | **98,08%**        |
 | Exp 2       | 512 e 256   | 0,05 | 30     | **98,20%**        |
 
-### Curvas de Treinamento (Experimento 1)
+### Curvas de Treinamento - Experimento 1
 
 O gráfico abaixo mostra como a loss e a acurácia evoluem ao longo das épocas. No lado esquerdo, a queda da loss indica que o modelo está aprendendo. No lado direito, a acurácia mostra a proporção de acertos acumulada. O comportamento das curvas de treino e validação juntas revela se há overfitting.
 
@@ -85,13 +85,13 @@ O gráfico abaixo mostra como a loss e a acurácia evoluem ao longo das épocas.
 
 O que se observa é uma queda rápida e acentuada da loss nas primeiras dez épocas, seguida de uma estabilização. A loss de treino continua caindo além disso, chegando a 0,001 na época 30, enquanto a loss de validação para de cair em torno de 0,07. Esse comportamento é **overfitting**: a rede começa a memorizar os dados de treino em vez de generalizar. A acurácia de validação, contudo, estabiliza em 98%, o que ainda é um resultado excelente para o objetivo da tarefa.
 
-### Curvas de Treinamento (Experimento 2)
+### Curvas de Treinamento - Experimento 2
 
-O Experimento 2 usa uma rede maior (512 e 256 neurônios) com learning rate menor (0,05). O gráfico abaixo permite observar como essas diferenças afetam o ritmo de convergência e o grau de overfitting em comparação com o Experimento 1.
+O Experimento 2 usa uma rede maior (512 e 256 neurônios) com learning rate menor (0,05). O gráfico abaixo permite observar como essas diferenças afetam o ritmo de convergência e o grau de overfitting.
 
 ![Curvas Exp2](results/exp2_curvas.png)
 
-A convergência é mais lenta do que no Exp 1: a loss de validação ainda estava caindo de forma visível até a época 15, enquanto no Exp 1 já estabilizava por volta da época 10. O overfitting também aparece, com a loss de treino chegando a 0,003 na época 30 contra uma loss de validação de 0,067. A acurácia de validação final, 98,20%, é ligeiramente superior à do Exp 1, o que sugere que a rede maior conseguiu aprender representações mais ricas, mesmo que o custo tenha sido uma convergência mais lenta e um tempo de treinamento maior.
+A convergência é mais lenta, pois a loss de validação ainda estava caindo de forma visível até a época 15. O overfitting também aparece, com a loss de treino chegando a 0,003 na época 30 contra uma loss de validação de 0,067. A acurácia de validação final, de 98,20%, sugere que a rede maior conseguiu aprender representações mais ricas, mesmo que o custo tenha sido uma convergência mais lenta e um tempo de treinamento maior.
 
 ### Comparativo entre Experimentos
 
