@@ -18,7 +18,7 @@ from sklearn.metrics import confusion_matrix, ConfusionMatrixDisplay
 
 os.makedirs('results', exist_ok=True)  # garante que o diretório existe
 
-# ── Carregamento do MNIST ─────────────────────────────────────────────────────
+# Carregamento do MNIST
 
 print('Carregando MNIST via sklearn...')
 mnist  = fetch_openml('mnist_784', version=1, as_frame=False)
@@ -42,7 +42,7 @@ y_test  = one_hot(y_test_raw)
 
 print(f'Treino: {X_train.shape} | Teste: {X_test.shape}')
 
-# ── Experimento 1: 784 → 256 → 128 → 10, lr=0.1 ─────────────────────────────
+# Experimento 1: 784 → 256 → 128 → 10, lr=0.1
 
 print('\n=== Experimento 1: 784->256->128->10, lr=0.1, 30 épocas ===')
 mlp1  = MLP(layer_sizes=[784, 256, 128, 10], seed=42)
@@ -54,7 +54,7 @@ hist1 = mlp1.train(
 test_acc1 = float(np.mean(mlp1.predict(X_test) == y_test_raw))
 print(f'Acurácia Exp1 no teste: {test_acc1:.4f}')
 
-# ── Experimento 2: 784 → 512 → 256 → 10, lr=0.05 ────────────────────────────
+# Experimento 2: 784 → 512 → 256 → 10, lr=0.05
 
 print('\n=== Experimento 2: 784->512->256->10, lr=0.05, 30 épocas ===')
 mlp2  = MLP(layer_sizes=[784, 512, 256, 10], seed=42)
@@ -66,7 +66,7 @@ hist2 = mlp2.train(
 test_acc2 = float(np.mean(mlp2.predict(X_test) == y_test_raw))
 print(f'Acurácia Exp2 no teste: {test_acc2:.4f}')
 
-# ── Salva histórico em JSON para uso posterior ────────────────────────────────
+# Salva histórico em JSON para uso posterior
 
 results = {
     'exp1': {'history': {k: [float(v) for v in vals] for k, vals in hist1.items()},
@@ -78,7 +78,7 @@ with open('results/results.json', 'w') as f:
     json.dump(results, f, indent=2)
 print('\nResultados salvos em results/results.json')
 
-# ── Plot Experimento 1: loss e acurácia ───────────────────────────────────────
+# Plot Experimento 1: loss e acurácia
 
 fig, axes = plt.subplots(1, 2, figsize=(12, 4))
 
@@ -98,7 +98,7 @@ plt.tight_layout()
 plt.savefig('results/exp1_curvas.png', dpi=120)
 plt.close()
 
-# ── Plot comparativo: Exp1 vs Exp2 ────────────────────────────────────────────
+# Plot comparativo: Exp1 vs Exp2
 
 fig, axes = plt.subplots(1, 2, figsize=(12, 4))
 
@@ -116,7 +116,7 @@ plt.tight_layout()
 plt.savefig('results/comparativo_exps.png', dpi=120)
 plt.close()
 
-# ── Matriz de confusão do melhor modelo ──────────────────────────────────────
+# Matriz de confusão do melhor modelo
 
 best_model = mlp1 if test_acc1 >= test_acc2 else mlp2
 best_preds = best_model.predict(X_test)

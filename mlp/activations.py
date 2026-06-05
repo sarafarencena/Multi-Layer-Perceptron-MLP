@@ -1,6 +1,6 @@
 import numpy as np
 
-# ── ReLU ─────────────────────────────────────────────────────────────────────
+# ReLU
 
 def relu(x):
     # Retorna 0 para valores negativos, mantém positivos: f(x) = max(0, x)
@@ -11,7 +11,7 @@ def relu_derivative(x):
     # Usada no backprop para "passar" ou "bloquear" o gradiente
     return (x > 0).astype(float)
 
-# ── Sigmoid ───────────────────────────────────────────────────────────────────
+# Sigmoid
 
 def sigmoid(x):
     # f(x) = 1 / (1 + e^-x)  — mapeia qualquer real para (0, 1)
@@ -22,7 +22,7 @@ def sigmoid_derivative(x):
     s = sigmoid(x)
     return s * (1.0 - s)
 
-# ── Softmax ───────────────────────────────────────────────────────────────────
+# Softmax
 
 def softmax(x):
     # Subtrai o máximo de cada linha antes de exponenciar para evitar overflow numérico

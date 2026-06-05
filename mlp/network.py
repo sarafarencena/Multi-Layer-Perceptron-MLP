@@ -21,7 +21,7 @@ class MLP:
         self.layer_sizes = layer_sizes          # tamanhos de cada camada
         self.n_layers = len(layer_sizes) - 1    # número de conjuntos (W, b)
 
-        # ── Inicialização He ──────────────────────────────────────────────────
+        # Inicialização He
         # Inicializar todos os pesos com zero causa o problema de simetria:
         # todos os neurônios recebem o mesmo gradiente e aprendem a mesma coisa.
         # He initialization: escala pelo sqrt(2 / fan_in), recomendada para ReLU.
@@ -36,7 +36,7 @@ class MLP:
             self.weights.append(w)
             self.biases.append(b)
 
-        # ── Ativações por camada ──────────────────────────────────────────────
+        # Ativações por camada
         if activations is None:
             # Padrão: ReLU nas camadas ocultas, softmax na saída
             self.activations = ['relu'] * (self.n_layers - 1) + ['softmax']
@@ -56,7 +56,7 @@ class MLP:
             'sigmoid': sigmoid_derivative,
         }
 
-    # ── Forward Pass ─────────────────────────────────────────────────────────
+    # Forward Pass
 
     def forward(self, X):
         """
@@ -83,7 +83,7 @@ class MLP:
 
         return current  # probabilidades da camada de saída
 
-    # ── Backward Pass ────────────────────────────────────────────────────────
+    # Backward Pass
 
     def backward(self, X, y_true, learning_rate):
         """
@@ -98,13 +98,13 @@ class MLP:
         dW = [None] * self.n_layers
         db = [None] * self.n_layers
 
-        # ── Gradiente na camada de saída ──────────────────────────────────────
+        # Gradiente na camada de saída
         # Combinando softmax + cross-entropy, o gradiente da loss em relação
         # à pré-ativação z da última camada simplifica para: (y_pred - y_true) / m
         # Isso é matematicamente exato e muito mais estável do que separar as derivadas
         delta = (self.a_list[-1] - y_true) / m  # (n_amostras, n_classes)
 
-        # ── Retropropagação camada por camada ─────────────────────────────────
+        # Retropropagação camada por camada
         for i in range(self.n_layers - 1, -1, -1):
             # Entrada desta camada: entrada X original se for a primeira, senão a[i-1]
             layer_input = X if i == 0 else self.a_list[i - 1]
@@ -124,14 +124,14 @@ class MLP:
                 # multiplicação elementwise por f'(z) aplica a derivada da ativação
                 delta = (delta @ self.weights[i].T) * self._act_deriv[self.activations[i - 1]](self.z_list[i - 1])
 
-        # ── Atualização de pesos com SGD ──────────────────────────────────────
+        # Atualização de pesos com SGD
         for i in range(self.n_layers):
             # w = w - lr * dW  (descida do gradiente)
             self.weights[i] -= learning_rate * dW[i]
             # b = b - lr * db
             self.biases[i]  -= learning_rate * db[i]
 
-    # ── Predição ─────────────────────────────────────────────────────────────
+    # Predição
 
     def predict(self, X):
         """
@@ -140,7 +140,7 @@ class MLP:
         probs = self.forward(X)        # probabilidades de cada classe
         return np.argmax(probs, axis=1)  # índice da classe mais provável
 
-    # ── Loop de Treinamento ───────────────────────────────────────────────────
+    # Loop de Treinamento
 
     def train(self, X_train, y_train, epochs, batch_size, learning_rate,
               X_val=None, y_val=None, verbose=True):

@@ -1,6 +1,6 @@
 import numpy as np
 
-# ── SGD (Stochastic Gradient Descent) ────────────────────────────────────────
+# SGD (Stochastic Gradient Descent)
 
 class SGD:
     """
@@ -18,7 +18,7 @@ class SGD:
         return weights - self.learning_rate * gradients
 
 
-# ── SGD com Momentum ──────────────────────────────────────────────────────────
+# SGD com Momentum
 
 class SGDMomentum:
     """

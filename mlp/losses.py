@@ -1,6 +1,6 @@
 import numpy as np
 
-# ── Cross-Entropy Loss ────────────────────────────────────────────────────────
+# Cross-Entropy Loss
 
 def cross_entropy(y_true, y_pred):
     """
